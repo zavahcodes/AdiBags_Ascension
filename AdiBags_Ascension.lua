@@ -26,17 +26,23 @@ filter.uiDesc = L['UiDesc']
 
 function filter:OnInitialize()
 	self.db = addon.db:RegisterNamespace('Ascension', {
-		profile = { oneSectionPerSet = true },
+		profile = { 
+			oneSectionPerSet = true,
+			transmogOwnCategory = true -- Option to group transmog in its own category
+		},
 		char = { mergedSets = { ['*'] = false } },
 	})
 end
 
 function filter:OnEnable()
 	addon:UpdateFilters()
+	-- Register to update buttons like NewItemTracking does
+	self:RegisterMessage('AdiBags_UpdateButton', 'UpdateButton')
 end
 
 function filter:OnDisable()
 	addon:UpdateFilters()
+	self:UnregisterAllMessages()
 end
 
 function filter:Filter(slotData)
@@ -53,7 +59,13 @@ function filter:Filter(slotData)
 				local isCollected = C_AppearanceCollection.IsAppearanceCollected(appearanceID)
 				if not isCollected then
 					Owned = 3
-					return "Transmog", 'Equipment'
+					-- If transmogOwnCategory is enabled, use Transmog category
+					-- If disabled, don't filter and let other filters handle categorization
+					if self.db.profile.transmogOwnCategory then
+						return "Transmog", 'Transmog'
+					else
+						-- Don't return anything, so other filters can categorize this item
+					end
 				end
 			end
 		end
@@ -85,13 +97,116 @@ function filter:Filter(slotData)
 	end
 end
 
+function filter:BAG_UPDATE()
+	addon:UpdateFilters()
+end
+
+-- Transmog overlay system (similar to NewItemTracking)
+local transmogOverlays = {}
+
+local function CreateTransmogOverlay(button)
+	local overlay = CreateFrame("FRAME", nil, button)
+	overlay:SetFrameLevel(button:GetFrameLevel() + 15)
+	overlay:SetPoint("CENTER")
+	overlay:SetWidth(addon.ITEM_SIZE or 37) -- Original size
+	overlay:SetHeight(addon.ITEM_SIZE or 37)
+
+	local tex = overlay:CreateTexture("OVERLAY")
+	tex:SetTexture([[Interface\Cooldown\star4]])
+	tex:SetBlendMode("ADD")
+	tex:SetAllPoints(overlay)
+	tex:SetVertexColor(1, 1, 1, 0.9) -- Bright white
+	overlay.Texture = tex
+
+	local group = overlay:CreateAnimationGroup()
+	group:SetLooping("REPEAT")
+
+	local anim = group:CreateAnimation("Rotation")
+	anim:SetOrder(1)
+	anim:SetDuration(8)
+	anim:SetDegrees(360)
+	anim:SetOrigin("CENTER", 0, 0)
+
+	group:Play()
+
+	transmogOverlays[button] = overlay
+	return overlay
+end
+
+function filter:ShowTransmogOverlay(button, show)
+	local overlay = transmogOverlays[button]
+	if show then
+		if not overlay then
+			overlay = CreateTransmogOverlay(button)
+		end
+		overlay:Show()
+	elseif overlay then
+		overlay:Hide()
+	end
+end
+
+function filter:UpdateButton(event, button)
+	if not button.itemId then
+		self:ShowTransmogOverlay(button, false)
+		return
+	end
+	
+	-- Create slotData as AdiBags does internally
+	local slotData = {
+		bag = button.bag,
+		slot = button.slot,
+		itemId = button.itemId,
+		class = select(6, GetItemInfo(button.itemId)) or "",
+		subclass = select(7, GetItemInfo(button.itemId)) or ""
+	}
+	
+	local isTransmog = self:IsTransmogItem(slotData)
+	self:ShowTransmogOverlay(button, isTransmog)
+end
+
+-- Helper function to check if an item is transmog
+function filter:IsTransmogItem(slotData)
+	if not slotData or not slotData.itemId then
+		return false
+	end
+	
+	-- Check if it's weapon or armor
+	if not (slotData.class == "Weapon" or slotData.class == "Armor") then
+		return false
+	end
+	
+	local item = GetItemInfoInstant(slotData.itemId)
+	if item and item.description and (string.find(item.description, "@Mythic %d") or string.find(item.description, "@Mythic Level")) then
+		return false -- Mythic+ items don't need transmog icon
+	end
+	
+	if C_Appearance and slotData.subclass ~= "Thrown" and slotData.itemId ~= 5956 then
+		local appearanceID = C_Appearance.GetItemAppearanceID(slotData.itemId)
+		if appearanceID then
+			local isCollected = C_AppearanceCollection.IsAppearanceCollected(appearanceID)
+			if not isCollected then
+				return true -- It's an uncollected transmog item
+			end
+		end
+	end
+	
+	return false
+end
+
 function filter:GetFilterOptions()
 	return {
-		-- oneSectionPerSet = {
-		-- 	name = L['One section per set'],
-		-- 	desc = L['Check this to display one individual section per set. If this is disabled, there will be one big "Sets" section.'],
-		-- 	type = 'toggle',
-		-- 	order = 10,
-		-- }
+		transmogOwnCategory = {
+			name = "Group Transmog in own category",
+			desc = "If enabled, transmog items will appear in their own 'Transmog' category. If disabled, they will appear in their normal categories (Weapons, Armor, etc.) but keep the transmog icon.",
+			type = 'toggle',
+			order = 10,
+			get = function() return self.db.profile.transmogOwnCategory end,
+			set = function(_, value) 
+				self.db.profile.transmogOwnCategory = value
+				addon:UpdateFilters()
+				-- Force complete update
+				addon:SendMessage('AdiBags_FiltersChanged', true)
+			end,
+		},
 	}, addon:GetOptionHandler(self, true)
 end
