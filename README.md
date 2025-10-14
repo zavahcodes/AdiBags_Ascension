@@ -8,7 +8,7 @@ An AdiBags filter addon specifically designed for Ascension WoW, providing enhan
 - **Ascension-specific Item Filtering**: Automatically categorizes items specific to Ascension WoW
 - **Mythic+ Item Detection**: Identifies and groups Mythic+ items with `@Mythic` descriptions
 - **Tier Token Recognition**: Separates tier tokens into their own category
-- **Mystic Enchants**: Groups items with `@re` descriptions (Mystic Enchants)
+- **Mystic Enchants by Class**: Automatically categorizes Mystic Enchants by class (Hunter ME, Warrior ME, etc.) for easy organization
 - **Tools Category**: Groups various tools and utility items used in Ascension
 - **Vanity Items**: Separates vanity items (quality 6) into appropriate categories
 - **Configurable Categories**: Option to group transmog items in their own category or keep them with regular equipment
@@ -25,11 +25,19 @@ The addon creates the following categories:
 
 - **Mythic+**: Items with Mythic+ descriptions
 - **Tier Token**: Tier set tokens
-- **Mystic Enchants**: Items with mystic enchantment descriptions
+- **[Class]**: Mystic Enchants automatically categorized by class (e.g., "Hunter", "Warrior", "Mage")
 - **Tools**: Various utility items and tools
 - **Transmog**: Uncollected transmog items (configurable)
 - **Vanity**: Vanity items
 - **Ascension**: Other Ascension-specific items
+
+### Mystic Enchants Class Detection
+
+Mystic Enchants are automatically organized by their class requirement. The addon extracts the class information directly from the item's description and creates separate categories for each class using a clean format (e.g., "Hunter", "Warrior", "Mage"). This makes it easy to:
+
+- Quickly identify which Mystic Enchants are for specific classes
+- Keep your inventory organized when collecting enchants for multiple characters
+- Save space in the category header while maintaining clarity
 
 ## Configuration
 
@@ -50,7 +58,15 @@ Access the configuration through AdiBags settings:
 
 ## Version History
 
+### v1.2
+
+- **Mystic Enchants Class Categorization**: Automatically separates Mystic Enchants by class
+- **Clean Category Names**: Uses class name only (e.g., "Hunter", "Warrior") for minimal, clean display
+- **Smart Class Detection**: Extracts class information directly from item descriptions
+- Improved organization for collectors managing enchants for multiple characters
+
 ### v1.1
+
 - Added transmog visual indicator system
 - Bright white star overlay for uncollected transmog items
 - Smooth rotation animation for better visibility
@@ -58,6 +74,7 @@ Access the configuration through AdiBags settings:
 - Bug fixes and code cleanup
 
 ### v1.0
+
 - Initial release with basic Ascension item filtering
 - Mythic+, Tier Token, and Mystic Enchant categorization
 - Tools and Vanity item grouping

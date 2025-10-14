@@ -28,7 +28,8 @@ function filter:OnInitialize()
 	self.db = addon.db:RegisterNamespace('Ascension', {
 		profile = { 
 			oneSectionPerSet = true,
-			transmogOwnCategory = true -- Option to group transmog in its own category
+			transmogOwnCategory = true, -- Option to group transmog in its own category
+			transmogOverlayColor = { r = 1, g = 1, b = 1, a = 0.9 } -- Default white color
 		},
 		char = { mergedSets = { ['*'] = false } },
 	})
@@ -77,7 +78,14 @@ function filter:Filter(slotData)
 		elseif item.description and item.inventoryType == 0 and (string.find(item.description, "This Token") or string.find(item.description, "This token")) then
 			return "Tier Token", 'Equipment'
 		elseif item.description and string.find(item.description, "@re") then
-			return "Mystic Enchants"
+			-- Extract class from description (format: @re:XXXXX:X@ @ClassName@)
+			local className = string.match(item.description, "@re:[^@]+@ @([^@]+)@")
+			
+			if className then
+				return className
+			else
+				return "Mystic Enchants"
+			end
 		end
 	end
 	-- Trade Goods equipment
@@ -115,7 +123,10 @@ local function CreateTransmogOverlay(button)
 	tex:SetTexture([[Interface\Cooldown\star4]])
 	tex:SetBlendMode("ADD")
 	tex:SetAllPoints(overlay)
-	tex:SetVertexColor(1, 1, 1, 0.9) -- Bright white
+	
+	-- Use configured color from database
+	local color = filter.db.profile.transmogOverlayColor
+	tex:SetVertexColor(color.r, color.g, color.b, color.a)
 	overlay.Texture = tex
 
 	local group = overlay:CreateAnimationGroup()
@@ -193,6 +204,15 @@ function filter:IsTransmogItem(slotData)
 	return false
 end
 
+function filter:UpdateAllTransmogOverlayColors()
+	local color = self.db.profile.transmogOverlayColor
+	for button, overlay in pairs(transmogOverlays) do
+		if overlay and overlay.Texture then
+			overlay.Texture:SetVertexColor(color.r, color.g, color.b, color.a)
+		end
+	end
+end
+
 function filter:GetFilterOptions()
 	return {
 		transmogOwnCategory = {
@@ -206,6 +226,21 @@ function filter:GetFilterOptions()
 				addon:UpdateFilters()
 				-- Force complete update
 				addon:SendMessage('AdiBags_FiltersChanged', true)
+			end,
+		},
+		transmogOverlayColor = {
+			name = "Transmog overlay color",
+			desc = "Choose the color for the transmog overlay that appears on uncollected transmog items.",
+			type = 'color',
+			hasAlpha = true,
+			order = 20,
+			get = function() 
+				local color = self.db.profile.transmogOverlayColor
+				return color.r, color.g, color.b, color.a
+			end,
+			set = function(_, r, g, b, a) 
+				self.db.profile.transmogOverlayColor = { r = r, g = g, b = b, a = a }
+				self:UpdateAllTransmogOverlayColors()
 			end,
 		},
 	}, addon:GetOptionHandler(self, true)
