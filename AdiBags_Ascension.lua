@@ -29,7 +29,8 @@ function filter:OnInitialize()
 		profile = { 
 			oneSectionPerSet = true,
 			transmogOwnCategory = true, -- Option to group transmog in its own category
-			transmogOverlayColor = { r = 1, g = 1, b = 1, a = 0.9 } -- Default white color
+			transmogOverlayColor = { r = 1, g = 1, b = 1, a = 0.9 }, -- Default white color
+			transmogIndicatorMode = "both" -- Options: "overlay", "letter", "both"
 		},
 		char = { mergedSets = { ['*'] = false } },
 	})
@@ -111,6 +112,20 @@ end
 
 -- Transmog overlay system (similar to NewItemTracking)
 local transmogOverlays = {}
+local transmogLetters = {}
+
+local function CreateTransmogLetter(button)
+	local text = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+	text:SetPoint("TOPRIGHT", button, "TOPRIGHT", -2, -2)
+	text:SetText("T")
+	text:SetTextColor(1, 1, 1, 1) -- White
+	
+	-- Add outline for better visibility
+	text:SetFont(text:GetFont(), 12, "OUTLINE")
+	
+	transmogLetters[button] = text
+	return text
+end
 
 local function CreateTransmogOverlay(button)
 	local overlay = CreateFrame("FRAME", nil, button)
@@ -144,21 +159,45 @@ local function CreateTransmogOverlay(button)
 	return overlay
 end
 
-function filter:ShowTransmogOverlay(button, show)
+function filter:ShowTransmogIndicators(button, show)
+	local mode = self.db.profile.transmogIndicatorMode
 	local overlay = transmogOverlays[button]
+	local letter = transmogLetters[button]
+	
 	if show then
-		if not overlay then
-			overlay = CreateTransmogOverlay(button)
+		-- Show overlay if mode is "overlay" or "both"
+		if mode == "overlay" or mode == "both" then
+			if not overlay then
+				overlay = CreateTransmogOverlay(button)
+			end
+			overlay:Show()
+		elseif overlay then
+			overlay:Hide()
 		end
-		overlay:Show()
-	elseif overlay then
-		overlay:Hide()
+		
+		-- Show letter if mode is "letter" or "both"
+		if mode == "letter" or mode == "both" then
+			if not letter then
+				letter = CreateTransmogLetter(button)
+			end
+			letter:Show()
+		elseif letter then
+			letter:Hide()
+		end
+	else
+		-- Hide both when not showing
+		if overlay then
+			overlay:Hide()
+		end
+		if letter then
+			letter:Hide()
+		end
 	end
 end
 
 function filter:UpdateButton(event, button)
 	if not button.itemId then
-		self:ShowTransmogOverlay(button, false)
+		self:ShowTransmogIndicators(button, false)
 		return
 	end
 	
@@ -172,7 +211,7 @@ function filter:UpdateButton(event, button)
 	}
 	
 	local isTransmog = self:IsTransmogItem(slotData)
-	self:ShowTransmogOverlay(button, isTransmog)
+	self:ShowTransmogIndicators(button, isTransmog)
 end
 
 -- Helper function to check if an item is transmog
@@ -213,6 +252,36 @@ function filter:UpdateAllTransmogOverlayColors()
 	end
 end
 
+function filter:UpdateAllTransmogIndicators()
+	-- Re-evaluate and update all buttons with transmog indicators
+	for button in pairs(transmogOverlays) do
+		if button.itemId then
+			local slotData = {
+				bag = button.bag,
+				slot = button.slot,
+				itemId = button.itemId,
+				class = select(6, GetItemInfo(button.itemId)) or "",
+				subclass = select(7, GetItemInfo(button.itemId)) or ""
+			}
+			local isTransmog = self:IsTransmogItem(slotData)
+			self:ShowTransmogIndicators(button, isTransmog)
+		end
+	end
+	for button in pairs(transmogLetters) do
+		if button.itemId then
+			local slotData = {
+				bag = button.bag,
+				slot = button.slot,
+				itemId = button.itemId,
+				class = select(6, GetItemInfo(button.itemId)) or "",
+				subclass = select(7, GetItemInfo(button.itemId)) or ""
+			}
+			local isTransmog = self:IsTransmogItem(slotData)
+			self:ShowTransmogIndicators(button, isTransmog)
+		end
+	end
+end
+
 function filter:GetFilterOptions()
 	return {
 		transmogOwnCategory = {
@@ -228,6 +297,22 @@ function filter:GetFilterOptions()
 				addon:SendMessage('AdiBags_FiltersChanged', true)
 			end,
 		},
+		transmogIndicatorMode = {
+			name = "Transmog indicator display",
+			desc = "Choose how to display transmog indicators on uncollected transmog items.",
+			type = 'select',
+			order = 15,
+			values = {
+				overlay = "Spinning overlay only",
+				letter = "Letter 'T' only",
+				both = "Both overlay and letter"
+			},
+			get = function() return self.db.profile.transmogIndicatorMode end,
+			set = function(_, value)
+				self.db.profile.transmogIndicatorMode = value
+				self:UpdateAllTransmogIndicators()
+			end,
+		},
 		transmogOverlayColor = {
 			name = "Transmog overlay color",
 			desc = "Choose the color for the transmog overlay that appears on uncollected transmog items.",
@@ -241,6 +326,10 @@ function filter:GetFilterOptions()
 			set = function(_, r, g, b, a) 
 				self.db.profile.transmogOverlayColor = { r = r, g = g, b = b, a = a }
 				self:UpdateAllTransmogOverlayColors()
+			end,
+			disabled = function()
+				local mode = self.db.profile.transmogIndicatorMode
+				return mode == "letter" -- Disable if only letter is shown
 			end,
 		},
 	}, addon:GetOptionHandler(self, true)
