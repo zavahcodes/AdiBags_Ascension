@@ -13,11 +13,14 @@ An AdiBags filter addon specifically designed for Ascension WoW, providing enhan
 - **Vanity Items**: Separates vanity items (quality 6) into appropriate categories
 - **Configurable Categories**: Option to group transmog items in their own category or keep them with regular equipment
 
-### Enhanced Features (v1.1)
-- **Transmog Visual Indicator**: Adds a bright white star overlay to uncollected transmog items
+### Enhanced Features (v1.3)
+- **Configurable Transmog Indicators**: Choose between three display modes for uncollected transmog items:
+  - **Spinning Star Overlay**: Bright white star with smooth rotation animation
+  - **Letter "T" Indicator**: Bold white "T" with outline in the top-right corner
+  - **Both Indicators**: Display both the overlay and letter simultaneously
 - **Smart Transmog Detection**: Automatically identifies weapons and armor that haven't been collected for transmog
-- **Animated Overlay**: The transmog indicator features a smooth rotating animation to catch your attention
-- **Non-intrusive Design**: The overlay is positioned and sized to be visible without obscuring item details
+- **Customizable Appearance**: Configure indicator colors (for overlay mode) through AdiBags options
+- **Non-intrusive Design**: Indicators are positioned to be visible without obscuring item details
 
 ## Item Categories
 
@@ -44,6 +47,11 @@ Mystic Enchants are automatically organized by their class requirement. The addo
 Access the configuration through AdiBags settings:
 
 - **Group Transmog in own category**: Toggle whether transmog items appear in their own "Transmog" category or remain in their equipment categories while still showing the visual indicator
+- **Transmog Indicator Mode**: Choose how to display uncollected transmog indicators:
+  - **Overlay only**: Spinning star animation
+  - **Letter only**: Bold white "T" in top-right corner
+  - **Both**: Display both indicators simultaneously
+- **Overlay Color**: Customize the color of the spinning star overlay (only available when using overlay mode)
 
 ## Installation
 
@@ -57,6 +65,14 @@ Access the configuration through AdiBags settings:
 - **AdiBags**: This addon requires AdiBags to function
 
 ## Version History
+
+### v1.3
+
+- **Configurable Transmog Indicator Modes**: Added three display options for transmog indicators
+- **Letter "T" Indicator**: New bold white "T" with outline as an alternative to the spinning overlay
+- **Flexible Display Options**: Choose between overlay only, letter only, or both indicators
+- **Improved Configuration UI**: Color picker dynamically disables when using letter-only mode
+- **Position Refinement**: Optimized letter indicator positioning for better visibility
 
 ### v1.2
 

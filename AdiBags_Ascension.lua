@@ -116,12 +116,12 @@ local transmogLetters = {}
 
 local function CreateTransmogLetter(button)
 	local text = button:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-	text:SetPoint("TOPRIGHT", button, "TOPRIGHT", -2, -2)
+	text:SetPoint("TOPRIGHT", button, "TOPRIGHT", 0, -3)
 	text:SetText("T")
 	text:SetTextColor(1, 1, 1, 1) -- White
 	
-	-- Add outline for better visibility
-	text:SetFont(text:GetFont(), 12, "OUTLINE")
+	-- Add outline and bold for better visibility
+	text:SetFont(text:GetFont(), 12, "OUTLINE, THICKOUTLINE")
 	
 	transmogLetters[button] = text
 	return text
